@@ -123,7 +123,10 @@ function ClassAssignments({
                                             {assignment.name}
                                         </CardTitle>
                                         <CardDescription>
-                                            by {assignment.creatorName} on{" "}
+                                            by{" "}
+                                            {assignment.creatorName ??
+                                                "a deleted user"}{" "}
+                                            on{" "}
                                             {assignment.createdAt.toLocaleDateString()}
                                         </CardDescription>
                                         <CardAction>
