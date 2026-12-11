@@ -12,6 +12,21 @@ export const auth = betterAuth({
         provider: "pg",
         schema,
     }),
+    databaseHooks: {
+        user: {
+            create: {
+                // Bootstrap: the first account to sign up becomes admin, so a fresh
+                // install can be managed without touching the database. Runs after
+                // the admin plugin's hook, so this role wins over its default.
+                async before() {
+                    const existing = await db.query.user.findFirst({
+                        columns: { id: true },
+                    });
+                    if (!existing) return { data: { role: "admin" } };
+                },
+            },
+        },
+    },
     plugins: [
         admin({
             ac,
