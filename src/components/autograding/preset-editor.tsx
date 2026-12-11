@@ -77,6 +77,18 @@ export function PresetEditor({
     const [saving, setSaving] = useState(false);
     const [monacoLoading, setMonacoLoading] = useState(true);
     const [fullscreen, setFullscreen] = useState(false);
+    const config =
+        editor.mode === "visual"
+            ? draftToConfig(editor.value)
+            : parseConfig(editor.value);
+    const nameValidation = v.safeParse(presetSchema.entries.name, name);
+    const nameError = nameValidation.success
+        ? undefined
+        : nameValidation.issues[0].message;
+    const saveErrors = [
+        ...(nameError ? [nameError] : []),
+        ...(config.success ? [] : config.errors),
+    ];
 
     function toggleFullscreen() {
         const dialog = dialogRef.current;
@@ -182,27 +194,18 @@ export function PresetEditor({
     }
 
     async function save() {
-        const config =
-            editor.mode === "visual"
-                ? draftToConfig(editor.value)
-                : parseConfig(editor.value);
-        if (!config.success) {
-            setErrors(editor.mode === "visual" ? config.errors : []);
-            return;
-        }
-        const result = v.safeParse(presetSchema, {
-            name,
-            config: config.config,
-        });
-        if (!result.success) {
-            setErrors(result.issues.map((issue) => issue.message));
-            return;
-        }
+        if (saving || !config.success || !nameValidation.success) return;
         setErrors([]);
         setSaving(true);
         try {
             await saveAutogradingPreset({
-                data: { id: preset?.id, preset: result.output },
+                data: {
+                    id: preset?.id,
+                    preset: {
+                        name: nameValidation.output,
+                        config: config.config,
+                    },
+                },
             });
         } catch {
             setErrors(["Could not save the preset. Please try again."]);
@@ -267,10 +270,23 @@ export function PresetEditor({
                                 value={name}
                                 maxLength={255}
                                 placeholder="Enter preset name"
+                                required
+                                aria-invalid={!!nameError}
+                                aria-describedby={
+                                    nameError ? `${id}-name-error` : undefined
+                                }
                                 onChange={(event) =>
                                     setName(event.target.value)
                                 }
                             />
+                            {nameError && (
+                                <p
+                                    id={`${id}-name-error`}
+                                    className="text-xs text-destructive"
+                                >
+                                    {nameError}
+                                </p>
+                            )}
                         </div>
                         <Tabs
                             value={editor.mode}
@@ -384,20 +400,54 @@ export function PresetEditor({
                                 )}
                             </TabsContent>
                         </Tabs>
-                        <DialogFooter
-                            className={fullscreen ? "hidden" : "shrink-0"}
+                        <div
+                            className={
+                                fullscreen ? "hidden" : "shrink-0 space-y-2"
+                            }
                         >
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={onClose}
-                            >
-                                Cancel
-                            </Button>
-                            <Button type="submit">
-                                {saving ? "Saving…" : "Save preset"}
-                            </Button>
-                        </DialogFooter>
+                            {saveErrors.length > 0 && !saving && (
+                                <div
+                                    id={`${id}-save-errors`}
+                                    role="status"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    <p className="font-medium">
+                                        To save this preset, fix the following:
+                                    </p>
+                                    <ul className="max-h-24 list-inside list-disc overflow-y-auto">
+                                        {[...new Set(saveErrors)].map(
+                                            (error) => (
+                                                <li key={error}>{error}</li>
+                                            ),
+                                        )}
+                                    </ul>
+                                </div>
+                            )}
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={onClose}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        saving ||
+                                        !config.success ||
+                                        !nameValidation.success
+                                    }
+                                    aria-describedby={
+                                        saveErrors.length > 0
+                                            ? `${id}-save-errors`
+                                            : undefined
+                                    }
+                                >
+                                    {saving ? "Saving…" : "Save preset"}
+                                </Button>
+                            </DialogFooter>
+                        </div>
                     </fieldset>
                 </form>
             </DialogContent>
