@@ -192,6 +192,11 @@ function SidebarSelect({
                     value={selected}
                     itemToStringLabel={(item) => item.name}
                     itemToStringValue={(item) => item.id}
+                    filter={(item, query) =>
+                        `${item.name} ${item.description ?? ""}`
+                            .toLowerCase()
+                            .includes(query.toLowerCase())
+                    }
                     isItemEqualToValue={(item, value) => item.id === value.id}
                     onValueChange={(item) => {
                         if (!item) return;
