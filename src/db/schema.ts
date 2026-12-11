@@ -184,9 +184,9 @@ export const assignment = pgTable(
             .references(() => classRoom.id, {
                 onDelete: "cascade",
             }),
-        creatorId: text("creatorId")
-            .notNull()
-            .references(() => user.id, { onDelete: "set null" }),
+        creatorId: text("creatorId").references(() => user.id, {
+            onDelete: "set null",
+        }),
         name: text("name").notNull(),
         type: assignmentTypeEnum("type").notNull(),
         deadline: timestamp("deadline"),

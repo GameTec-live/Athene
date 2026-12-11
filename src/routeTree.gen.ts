@@ -27,6 +27,7 @@ import { Route as AuthenticatedDashboardRostersIndexRouteImport } from './routes
 import { Route as AuthenticatedDashboardRostersRosterIdRouteImport } from './routes/_authenticated/dashboard/rosters/$rosterId'
 import { Route as AuthenticatedDashboardAdminSettingsIndexRouteImport } from './routes/_authenticated/dashboard/_admin/settings/index'
 import { Route as AuthenticatedDashboardAdminSettingsQuotasRouteImport } from './routes/_authenticated/dashboard/_admin/settings/quotas'
+import { Route as AuthenticatedDashboardAdminSettingsUsersRouteImport } from './routes/_authenticated/dashboard/_admin/settings/users'
 import { Route as AuthenticatedDashboardOrganizationsOrgSlugIndexRouteImport } from './routes/_authenticated/dashboard/organizations/$orgSlug/index'
 import { Route as AuthenticatedDashboardOrganizationsOrgSlugClassIdIndexRouteImport } from './routes/_authenticated/dashboard/organizations/$orgSlug/$classId/index'
 import { Route as AuthenticatedDashboardOrganizationsOrgSlugClassIdAssignmentAssignmentIdRouteImport } from './routes/_authenticated/dashboard/organizations/$orgSlug/$classId/assignment/$assignmentId'
@@ -133,6 +134,12 @@ const AuthenticatedDashboardAdminSettingsQuotasRoute =
     path: '/quotas',
     getParentRoute: () => AuthenticatedDashboardAdminSettingsRouteRoute,
   } as any)
+const AuthenticatedDashboardAdminSettingsUsersRoute =
+  AuthenticatedDashboardAdminSettingsUsersRouteImport.update({
+    id: '/users',
+    path: '/users',
+    getParentRoute: () => AuthenticatedDashboardAdminSettingsRouteRoute,
+  } as any)
 const AuthenticatedDashboardOrganizationsOrgSlugIndexRoute =
   AuthenticatedDashboardOrganizationsOrgSlugIndexRouteImport.update({
     id: '/',
@@ -180,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/organizations/': typeof AuthenticatedDashboardOrganizationsIndexRoute
   '/dashboard/rosters/': typeof AuthenticatedDashboardRostersIndexRoute
   '/dashboard/settings/quotas': typeof AuthenticatedDashboardAdminSettingsQuotasRoute
+  '/dashboard/settings/users': typeof AuthenticatedDashboardAdminSettingsUsersRoute
   '/dashboard/settings/': typeof AuthenticatedDashboardAdminSettingsIndexRoute
   '/dashboard/organizations/$orgSlug/': typeof AuthenticatedDashboardOrganizationsOrgSlugIndexRoute
   '/dashboard/organizations/$orgSlug/$classId/': typeof AuthenticatedDashboardOrganizationsOrgSlugClassIdIndexRoute
@@ -197,6 +205,7 @@ export interface FileRoutesByTo {
   '/dashboard/organizations': typeof AuthenticatedDashboardOrganizationsIndexRoute
   '/dashboard/rosters': typeof AuthenticatedDashboardRostersIndexRoute
   '/dashboard/settings/quotas': typeof AuthenticatedDashboardAdminSettingsQuotasRoute
+  '/dashboard/settings/users': typeof AuthenticatedDashboardAdminSettingsUsersRoute
   '/dashboard/settings': typeof AuthenticatedDashboardAdminSettingsIndexRoute
   '/dashboard/organizations/$orgSlug': typeof AuthenticatedDashboardOrganizationsOrgSlugIndexRoute
   '/dashboard/organizations/$orgSlug/$classId': typeof AuthenticatedDashboardOrganizationsOrgSlugClassIdIndexRoute
@@ -222,6 +231,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/organizations/': typeof AuthenticatedDashboardOrganizationsIndexRoute
   '/_authenticated/dashboard/rosters/': typeof AuthenticatedDashboardRostersIndexRoute
   '/_authenticated/dashboard/_admin/settings/quotas': typeof AuthenticatedDashboardAdminSettingsQuotasRoute
+  '/_authenticated/dashboard/_admin/settings/users': typeof AuthenticatedDashboardAdminSettingsUsersRoute
   '/_authenticated/dashboard/_admin/settings/': typeof AuthenticatedDashboardAdminSettingsIndexRoute
   '/_authenticated/dashboard/organizations/$orgSlug/': typeof AuthenticatedDashboardOrganizationsOrgSlugIndexRoute
   '/_authenticated/dashboard/organizations/$orgSlug/$classId/': typeof AuthenticatedDashboardOrganizationsOrgSlugClassIdIndexRoute
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/dashboard/organizations/'
     | '/dashboard/rosters/'
     | '/dashboard/settings/quotas'
+    | '/dashboard/settings/users'
     | '/dashboard/settings/'
     | '/dashboard/organizations/$orgSlug/'
     | '/dashboard/organizations/$orgSlug/$classId/'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/dashboard/organizations'
     | '/dashboard/rosters'
     | '/dashboard/settings/quotas'
+    | '/dashboard/settings/users'
     | '/dashboard/settings'
     | '/dashboard/organizations/$orgSlug'
     | '/dashboard/organizations/$orgSlug/$classId'
@@ -287,6 +299,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/organizations/'
     | '/_authenticated/dashboard/rosters/'
     | '/_authenticated/dashboard/_admin/settings/quotas'
+    | '/_authenticated/dashboard/_admin/settings/users'
     | '/_authenticated/dashboard/_admin/settings/'
     | '/_authenticated/dashboard/organizations/$orgSlug/'
     | '/_authenticated/dashboard/organizations/$orgSlug/$classId/'
@@ -429,6 +442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardAdminSettingsQuotasRouteImport
       parentRoute: typeof AuthenticatedDashboardAdminSettingsRouteRoute
     }
+    '/_authenticated/dashboard/_admin/settings/users': {
+      id: '/_authenticated/dashboard/_admin/settings/users'
+      path: '/users'
+      fullPath: '/dashboard/settings/users'
+      preLoaderRoute: typeof AuthenticatedDashboardAdminSettingsUsersRouteImport
+      parentRoute: typeof AuthenticatedDashboardAdminSettingsRouteRoute
+    }
     '/_authenticated/dashboard/organizations/$orgSlug/': {
       id: '/_authenticated/dashboard/organizations/$orgSlug/'
       path: '/'
@@ -462,6 +482,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedDashboardAdminSettingsRouteRouteChildren {
   AuthenticatedDashboardAdminSettingsQuotasRoute: typeof AuthenticatedDashboardAdminSettingsQuotasRoute
+  AuthenticatedDashboardAdminSettingsUsersRoute: typeof AuthenticatedDashboardAdminSettingsUsersRoute
   AuthenticatedDashboardAdminSettingsIndexRoute: typeof AuthenticatedDashboardAdminSettingsIndexRoute
 }
 
@@ -469,6 +490,8 @@ const AuthenticatedDashboardAdminSettingsRouteRouteChildren: AuthenticatedDashbo
   {
     AuthenticatedDashboardAdminSettingsQuotasRoute:
       AuthenticatedDashboardAdminSettingsQuotasRoute,
+    AuthenticatedDashboardAdminSettingsUsersRoute:
+      AuthenticatedDashboardAdminSettingsUsersRoute,
     AuthenticatedDashboardAdminSettingsIndexRoute:
       AuthenticatedDashboardAdminSettingsIndexRoute,
   }
