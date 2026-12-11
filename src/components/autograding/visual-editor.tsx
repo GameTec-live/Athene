@@ -1,10 +1,15 @@
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { InfoIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useId } from "react";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "#/components/ui/tooltip";
 import {
     type ConfigDraft,
     type GradingTaskDraft,
@@ -216,7 +221,32 @@ export function VisualEditor({
                 ))}
             </div>
             <div className="space-y-3 border-t pt-4">
-                <h3 className="font-medium">Overlays</h3>
+                <div className="flex items-center gap-1">
+                    <h3 className="font-medium">Overlays</h3>
+                    <Tooltip>
+                        <TooltipTrigger
+                            aria-label="Overlay branch information"
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    className="shrink-0 text-muted-foreground"
+                                />
+                            }
+                        >
+                            <InfoIcon className="size-3.5" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>
+                                Append <code>@&lt;branch&gt;</code> to a
+                                repository name or URL to choose a branch, e.g.{" "}
+                                <code>@main</code>. Otherwise, repository
+                                suggestions use the default branch.
+                            </p>
+                        </TooltipContent>
+                    </Tooltip>
+                </div>
                 <OverlaySearch onSelect={addOverlay} />
                 {value.overlays.length === 0 && (
                     <p className="text-muted-foreground">No overlays added.</p>

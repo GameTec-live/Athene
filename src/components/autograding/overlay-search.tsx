@@ -10,6 +10,10 @@ import {
     ComboboxList,
 } from "#/components/ui/combobox";
 import { getAutogradingRepositories } from "#/lib/autograding/autograding.functions";
+import {
+    parseOverlayQuery,
+    repositoryOverlayUrl,
+} from "#/lib/autograding/overlays";
 import { overlayUrlSchema } from "#/lib/autograding/schemas";
 
 type Repository = Awaited<
@@ -45,7 +49,8 @@ export function OverlaySearch({
         }
     }
 
-    const keyword = query.trim().toLowerCase();
+    const { search, branch } = parseOverlayQuery(query);
+    const keyword = search.toLowerCase();
     const url = v.safeParse(overlayUrlSchema, query.trim());
     const items: OverlayOption[] = url.success
         ? [{ id: "url", label: url.output, url: url.output }]
@@ -55,8 +60,8 @@ export function OverlaySearch({
                 .map((repo) => ({
                     id: String(repo.id),
                     label: repo.fullName,
-                    url: `${repo.url}/overlays@${repo.defaultBranch}`,
-                    branch: repo.defaultBranch,
+                    url: repositoryOverlayUrl(repo, branch),
+                    branch: branch ?? repo.defaultBranch,
                     private: repo.private,
                 }))
           : [];

@@ -1,5 +1,5 @@
 import Editor, { loader, type OnMount } from "@monaco-editor/react";
-import { RotateCwIcon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon, RotateCwIcon } from "lucide-react";
 import * as monaco from "monaco-editor/editor/editor.api";
 import "monaco-editor/editor/browser/coreCommands.js";
 import "monaco-editor/editor/contrib/clipboard/browser/clipboard.js";
@@ -80,10 +80,14 @@ export default function MonacoEditor({
     value,
     onChange,
     onLoadingChange,
+    fullscreen,
+    onToggleFullscreen,
 }: {
     value: string;
     onChange: (value: string) => void;
     onLoadingChange: (loading: boolean) => void;
+    fullscreen: boolean;
+    onToggleFullscreen: () => void;
 }) {
     const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
     const repositories = useRef<Repository[]>([]);
@@ -163,20 +167,41 @@ export default function MonacoEditor({
         void loadRepositories();
     };
     return (
-        <div className="relative h-[48vh] overflow-hidden rounded-md border">
-            {repositoryState === "error" && (
+        <div
+            data-slot="autograding-monaco"
+            className={`relative overflow-hidden ${fullscreen ? "h-full" : "h-[48vh] rounded-md border"}`}
+        >
+            <div className="absolute top-2 right-6 z-10 flex gap-2">
+                {repositoryState === "error" && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label="Retry loading repositories"
+                        title="Could not load repositories. Retry."
+                        onClick={() => void loadRepositories()}
+                    >
+                        <RotateCwIcon />
+                    </Button>
+                )}
                 <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="absolute top-2 right-2 z-10"
-                    aria-label="Retry loading repositories"
-                    title="Could not load repositories. Retry."
-                    onClick={() => void loadRepositories()}
+                    aria-label={
+                        fullscreen ? "Exit fullscreen" : "Enter fullscreen"
+                    }
+                    title={
+                        fullscreen
+                            ? "Exit fullscreen (Esc)"
+                            : "Enter fullscreen"
+                    }
+                    aria-pressed={fullscreen}
+                    onClick={onToggleFullscreen}
                 >
-                    <RotateCwIcon />
+                    {fullscreen ? <Minimize2Icon /> : <Maximize2Icon />}
                 </Button>
-            )}
+            </div>
             <Editor
                 loading={null}
                 height="100%"

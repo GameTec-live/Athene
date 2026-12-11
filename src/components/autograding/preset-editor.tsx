@@ -1,5 +1,6 @@
 import { CodeIcon, LayoutGridIcon, UploadIcon } from "lucide-react";
 import { lazy, Suspense, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import * as v from "valibot";
 import { Button } from "#/components/ui/button";
 import {
@@ -60,6 +61,8 @@ export function PresetEditor({
 }) {
     const id = useId();
     const fileRef = useRef<HTMLInputElement>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const fullscreenAnimations = useRef<Animation[]>([]);
     const [editor, setEditor] = useState<EditorValue>(() => {
         const json =
             preset?.configJson ?? JSON.stringify(defaultConfig, null, 4);
@@ -73,6 +76,58 @@ export function PresetEditor({
     const [errors, setErrors] = useState<string[]>([]);
     const [saving, setSaving] = useState(false);
     const [monacoLoading, setMonacoLoading] = useState(true);
+    const [fullscreen, setFullscreen] = useState(false);
+
+    function toggleFullscreen() {
+        const dialog = dialogRef.current;
+        const monaco = dialog?.querySelector<HTMLElement>(
+            '[data-slot="autograding-monaco"]',
+        );
+        const beforeDialog = dialog?.getBoundingClientRect();
+        const beforeEditor = monaco?.getBoundingClientRect();
+        for (const animation of fullscreenAnimations.current)
+            animation.cancel();
+        flushSync(() => setFullscreen((current) => !current));
+        if (
+            !dialog ||
+            !monaco ||
+            !beforeDialog ||
+            !beforeEditor ||
+            document.hidden ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+            return;
+
+        const afterDialog = dialog.getBoundingClientRect();
+        const afterEditor = monaco.getBoundingClientRect();
+        const scaleX = beforeDialog.width / afterDialog.width;
+        const scaleY = beforeDialog.height / afterDialog.height;
+        const animate = (element: HTMLElement, transform: string) =>
+            element.animate(
+                [
+                    { transform, transformOrigin: "top left" },
+                    { transform: "none", transformOrigin: "top left" },
+                ],
+                { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+            );
+        // Compensate for the dialog's scale so the editor starts at its old bounds.
+        const editorX =
+            (beforeEditor.left - beforeDialog.left) / scaleX -
+            (afterEditor.left - afterDialog.left);
+        const editorY =
+            (beforeEditor.top - beforeDialog.top) / scaleY -
+            (afterEditor.top - afterDialog.top);
+        fullscreenAnimations.current = [
+            animate(
+                dialog,
+                `translate(${beforeDialog.left - afterDialog.left}px, ${beforeDialog.top - afterDialog.top}px) scale(${scaleX}, ${scaleY})`,
+            ),
+            animate(
+                monaco,
+                `translate(${editorX}px, ${editorY}px) scale(${beforeEditor.width / afterEditor.width / scaleX}, ${beforeEditor.height / afterEditor.height / scaleY})`,
+            ),
+        ];
+    }
 
     function changeMode(next: EditorMode) {
         if (next === editor.mode) return;
@@ -98,6 +153,7 @@ export function PresetEditor({
             setMonacoLoading(true);
             setEditor({ mode: "monaco", value: result.json });
         }
+        setFullscreen(false);
         setErrors([]);
         rememberEditor(next);
     }
@@ -159,15 +215,25 @@ export function PresetEditor({
     return (
         <Dialog
             open
-            onOpenChange={(open) => {
+            onOpenChange={(open, details) => {
+                if (!open && fullscreen && details.reason === "escape-key") {
+                    details.cancel();
+                    toggleFullscreen();
+                    return;
+                }
                 if (!open && !saving) onClose();
             }}
         >
             <DialogContent
-                className="max-h-[90dvh] overflow-y-auto sm:max-w-5xl"
-                showCloseButton={!saving}
+                ref={dialogRef}
+                className={`transition-none ${
+                    fullscreen
+                        ? "top-0 left-0 flex h-dvh max-h-dvh max-w-none flex-col gap-0 translate-x-0 translate-y-0 overflow-hidden rounded-none p-0 sm:max-w-none"
+                        : "max-h-[90dvh] overflow-y-auto sm:max-w-5xl"
+                }`}
+                showCloseButton={!saving && !fullscreen}
             >
-                <DialogHeader>
+                <DialogHeader className={fullscreen ? "sr-only" : "shrink-0"}>
                     <DialogTitle>
                         {preset
                             ? "Edit autograding preset"
@@ -175,14 +241,26 @@ export function PresetEditor({
                     </DialogTitle>
                 </DialogHeader>
                 <form
+                    className={
+                        fullscreen
+                            ? "flex min-h-0 min-w-0 flex-1 flex-col"
+                            : "min-w-0"
+                    }
                     onSubmit={(event) => {
                         event.preventDefault();
                         void save();
                     }}
                     noValidate
                 >
-                    <fieldset disabled={saving} className="min-w-0 space-y-5">
-                        <div className="space-y-2">
+                    <fieldset
+                        disabled={saving}
+                        className={
+                            fullscreen
+                                ? "flex min-h-0 min-w-0 flex-1 flex-col"
+                                : "min-w-0 space-y-5"
+                        }
+                    >
+                        <div hidden={fullscreen} className="shrink-0 space-y-2">
                             <Label htmlFor={`${id}-name`}>Preset name</Label>
                             <Input
                                 id={`${id}-name`}
@@ -200,9 +278,17 @@ export function PresetEditor({
                                 if (next === "visual" || next === "monaco")
                                     changeMode(next);
                             }}
-                            className="gap-5"
+                            className={
+                                fullscreen ? "min-h-0 flex-1 gap-0" : "gap-5"
+                            }
                         >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div
+                                className={
+                                    fullscreen
+                                        ? "hidden"
+                                        : "flex shrink-0 flex-wrap items-center justify-between gap-2"
+                                }
+                            >
                                 <TabsList aria-label="Preset editor">
                                     <TabsTrigger value="visual">
                                         <LayoutGridIcon />
@@ -245,10 +331,10 @@ export function PresetEditor({
                                     Upload JSON
                                 </Button>
                             </div>
-                            {errors.length > 0 && (
+                            {errors.length > 0 && !fullscreen && (
                                 <div
                                     role="alert"
-                                    className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-destructive"
+                                    className="shrink-0 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-destructive"
                                 >
                                     <ul className="list-inside list-disc">
                                         {[...new Set(errors)].map((error) => (
@@ -267,12 +353,24 @@ export function PresetEditor({
                                     />
                                 )}
                             </TabsContent>
-                            <TabsContent value="monaco">
+                            <TabsContent value="monaco" className="min-h-0">
                                 {editor.mode === "monaco" && (
                                     <Suspense
-                                        fallback={<div className="h-[48vh]" />}
+                                        fallback={
+                                            <div
+                                                className={
+                                                    fullscreen
+                                                        ? "h-full"
+                                                        : "h-[48vh]"
+                                                }
+                                            />
+                                        }
                                     >
                                         <MonacoEditor
+                                            fullscreen={fullscreen}
+                                            onToggleFullscreen={
+                                                toggleFullscreen
+                                            }
                                             onLoadingChange={setMonacoLoading}
                                             value={editor.value}
                                             onChange={(value) =>
@@ -286,7 +384,9 @@ export function PresetEditor({
                                 )}
                             </TabsContent>
                         </Tabs>
-                        <DialogFooter>
+                        <DialogFooter
+                            className={fullscreen ? "hidden" : "shrink-0"}
+                        >
                             <Button
                                 type="button"
                                 variant="outline"
