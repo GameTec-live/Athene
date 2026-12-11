@@ -250,7 +250,7 @@ export function RosterMembers({
                                         scope="col"
                                         className="px-4 py-3 font-medium"
                                         aria-sort={
-                                            header.column.getCanSort()
+                                            header.column.getIsSorted()
                                                 ? header.column.getIsSorted() ===
                                                   "desc"
                                                     ? "descending"
