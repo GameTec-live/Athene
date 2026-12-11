@@ -51,12 +51,26 @@ const navigation = [
     },
 ];
 
+/** The app mark, shared by the desktop rail, the mobile menu and the navbar. */
+export function AppLogo() {
+    return (
+        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+            <GraduationCapIcon className="size-4" />
+        </div>
+    );
+}
+
+/**
+ * The dashboard navigation. `children` are the section panels
+ * (organizations, classes, rosters): beside the icon rail on desktop,
+ * stacked under the page links in the mobile menu.
+ */
 export function AppSidebar({
     children,
     ...props
 }: React.ComponentProps<typeof Sidebar>) {
     const { section } = useDashboardNavigation();
-    const { setOpenMobile } = useSidebar();
+    const { isMobile, setOpenMobile } = useSidebar();
     const { session } = useRouteContext({ from: "/_authenticated" });
     const canManageSettings = authClient.admin.checkRolePermission({
         role: (session.user.role ?? "user") as keyof typeof roles,
@@ -66,9 +80,71 @@ export function AppSidebar({
         (item) => item.section !== "settings" || canManageSettings,
     );
 
+    const pageLinks = (
+        <SidebarMenu>
+            {visibleNavigation.map((item) => (
+                <SidebarMenuItem key={item.section}>
+                    <SidebarMenuButton
+                        tooltip={{ children: item.label, hidden: isMobile }}
+                        isActive={section === item.section}
+                        render={
+                            <Link
+                                {...item.link}
+                                aria-label={item.label}
+                                aria-current={
+                                    section === item.section
+                                        ? "page"
+                                        : undefined
+                                }
+                            />
+                        }
+                        onClick={() => {
+                            // Sections without panels have nothing left to pick.
+                            if (
+                                item.section === "settings" ||
+                                item.section === "autograding"
+                            )
+                                setOpenMobile(false);
+                        }}
+                        className="px-2.5 md:px-2"
+                    >
+                        <item.icon />
+                        <span>{item.label}</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            ))}
+        </SidebarMenu>
+    );
+
+    if (isMobile) {
+        return (
+            <Sidebar {...props}>
+                <SidebarHeader className="border-b">
+                    <Link
+                        to="/dashboard"
+                        onClick={() => setOpenMobile(false)}
+                        className="flex items-center gap-2 p-1 text-sm font-semibold"
+                    >
+                        <AppLogo />
+                        Athene
+                    </Link>
+                </SidebarHeader>
+                <SidebarContent>
+                    <SidebarGroup>
+                        <SidebarGroupContent>{pageLinks}</SidebarGroupContent>
+                    </SidebarGroup>
+                    {children}
+                </SidebarContent>
+                <SidebarFooter className="border-t">
+                    <NavUser />
+                </SidebarFooter>
+            </Sidebar>
+        );
+    }
+
     return (
         <Sidebar collapsible="icon" className="overflow-hidden" {...props}>
-            <div className="flex h-full min-w-0 overflow-x-auto md:overflow-x-hidden">
+            <div className="flex h-full min-w-0 overflow-x-hidden">
                 <Sidebar
                     collapsible="none"
                     className="w-[calc(var(--sidebar-width-icon)+1px)]! shrink-0 border-r"
@@ -86,9 +162,7 @@ export function AppSidebar({
                                         />
                                     }
                                 >
-                                    <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                        <GraduationCapIcon className="size-4" />
-                                    </div>
+                                    <AppLogo />
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         </SidebarMenu>
@@ -96,46 +170,7 @@ export function AppSidebar({
                     <SidebarContent>
                         <SidebarGroup>
                             <SidebarGroupContent className="px-1.5 md:px-0">
-                                <SidebarMenu>
-                                    {visibleNavigation.map((item) => (
-                                        <SidebarMenuItem key={item.section}>
-                                            <SidebarMenuButton
-                                                tooltip={{
-                                                    children: item.label,
-                                                    hidden: false,
-                                                }}
-                                                isActive={
-                                                    section === item.section
-                                                }
-                                                render={
-                                                    <Link
-                                                        {...item.link}
-                                                        aria-label={item.label}
-                                                        aria-current={
-                                                            section ===
-                                                            item.section
-                                                                ? "page"
-                                                                : undefined
-                                                        }
-                                                    />
-                                                }
-                                                onClick={() => {
-                                                    if (
-                                                        item.section ===
-                                                            "settings" ||
-                                                        item.section ===
-                                                            "autograding"
-                                                    )
-                                                        setOpenMobile(false);
-                                                }}
-                                                className="px-2.5 md:px-2"
-                                            >
-                                                <item.icon />
-                                                <span>{item.label}</span>
-                                            </SidebarMenuButton>
-                                        </SidebarMenuItem>
-                                    ))}
-                                </SidebarMenu>
+                                {pageLinks}
                             </SidebarGroupContent>
                         </SidebarGroup>
                     </SidebarContent>
