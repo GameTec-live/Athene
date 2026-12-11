@@ -17,7 +17,13 @@ export const teacherRole = ac.newRole({
     siteAccess: ["dashboard"],
 });
 
+// Regular accounts (students). Must be a declared role so admins can demote to it.
+export const userRole = ac.newRole({});
+
 export const roles = {
     admin: adminRole,
     teacher: teacherRole,
+    user: userRole,
 };
+
+export type Role = keyof typeof roles;
