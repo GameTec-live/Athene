@@ -8,7 +8,7 @@ import {
     globalFilteringFeature,
     rowSortingFeature,
     type SortingState,
-    sortFns,
+    sortFn_alphanumeric,
     tableFeatures,
     useTable,
 } from "@tanstack/react-table";
@@ -27,7 +27,11 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { Input } from "#/components/ui/input";
+import {
+    InputGroup,
+    InputGroupAddon,
+    InputGroupInput,
+} from "#/components/ui/input-group";
 import { toast } from "#/components/ui/toast";
 import {
     addRosterMember,
@@ -43,7 +47,9 @@ const features = tableFeatures({
     rowSortingFeature,
     filteredRowModel: createFilteredRowModel(),
     sortedRowModel: createSortedRowModel(),
-    sortFns,
+    sortFns: {
+        alphanumeric: sortFn_alphanumeric,
+    },
 });
 
 export type RosterMember = Awaited<
@@ -218,16 +224,18 @@ export function RosterMembers({
                     <AddRosterMemberDialog {...dialogProps} />
                 </div>
             </div>
-            <div className="relative max-w-sm">
-                <SearchIcon className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
-                <Input
-                    className="pl-9"
+            <InputGroup className="max-w-sm">
+                <InputGroupInput
+                    type="search"
                     aria-label="Search members"
                     placeholder="Search members…"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                 />
-            </div>
+                <InputGroupAddon>
+                    <SearchIcon aria-hidden="true" />
+                </InputGroupAddon>
+            </InputGroup>
             <div className="overflow-x-auto rounded-lg border">
                 <table className="w-full text-left text-sm">
                     <caption className="sr-only">
