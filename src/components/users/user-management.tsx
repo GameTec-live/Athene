@@ -373,7 +373,7 @@ export function UserManagement({
                                         key={header.id}
                                         className="px-4"
                                         aria-sort={
-                                            header.column.getCanSort()
+                                            header.column.getIsSorted()
                                                 ? header.column.getIsSorted() ===
                                                   "desc"
                                                     ? "descending"
