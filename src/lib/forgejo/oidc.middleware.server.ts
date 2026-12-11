@@ -1,9 +1,11 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
+import * as v from "valibot";
 import { db } from "#/db/index.ts";
 import { assignmentMember } from "#/db/schema";
 import { env } from "#/env";
+import { repositoryIdSchema } from "./repository-id-schema";
 
 let oidcConfigurationPromise:
     | Promise<{
@@ -91,18 +93,14 @@ export const forgejoActionsOidcMiddleware = createMiddleware().server(
                 requiredClaims: ["exp", "iat", "sub"],
             });
 
-            const repositoryIdClaim = payload.repository_id;
-            const repositoryId =
-                typeof repositoryIdClaim === "number"
-                    ? repositoryIdClaim
-                    : typeof repositoryIdClaim === "string" &&
-                        /^\d+$/.test(repositoryIdClaim)
-                      ? Number(repositoryIdClaim)
-                      : Number.NaN;
-
-            if (!Number.isSafeInteger(repositoryId) || repositoryId <= 0) {
+            const repositoryIdResult = v.safeParse(
+                repositoryIdSchema,
+                payload.repository_id,
+            );
+            if (!repositoryIdResult.success) {
                 return forbidden();
             }
+            const repositoryId = repositoryIdResult.output;
 
             const [assignmentRepository] = await db
                 .select({ repositoryId: assignmentMember.repositoryId })

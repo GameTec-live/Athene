@@ -1,29 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { eq } from "drizzle-orm";
+import * as v from "valibot";
 import { db } from "#/db/index.ts";
 import { assignment, assignmentMember, autograde } from "#/db/schema";
 import { forgejoActionsOidcMiddleware } from "#/lib/forgejo/oidc.middleware.server";
-
-const MAX_REPOSITORY_ID = 2_147_483_647;
+import { repositoryIdSchema } from "#/lib/forgejo/repository-id-schema";
 
 export const Route = createFileRoute("/api/autograding/config/$reposetoryId")({
     server: {
         middleware: [forgejoActionsOidcMiddleware],
         handlers: {
             GET: async ({ params, context }) => {
-                const repositoryIdString = params.reposetoryId;
-                const repositoryId = Number(repositoryIdString);
-                if (
-                    !/^\d+$/.test(repositoryIdString) ||
-                    !Number.isSafeInteger(repositoryId) ||
-                    repositoryId <= 0 ||
-                    repositoryId > MAX_REPOSITORY_ID
-                ) {
+                const repositoryIdResult = v.safeParse(
+                    repositoryIdSchema,
+                    params.reposetoryId,
+                );
+                if (!repositoryIdResult.success) {
                     return Response.json(
                         { error: "id format error" },
                         { status: 400 },
                     );
                 }
+                const repositoryId = repositoryIdResult.output;
                 if (repositoryId !== context.forgejoRepositoryId) {
                     return Response.json(
                         { error: "Repository not authorized" },
