@@ -112,7 +112,7 @@ export function VisualEditor({
                                     <Input
                                         id={`${task.id}-name`}
                                         value={task.name}
-                                        placeholder="Python tests"
+                                        placeholder="Enter name"
                                         onChange={(event) =>
                                             updateTask(task.id, {
                                                 name: event.target.value,
@@ -128,7 +128,7 @@ export function VisualEditor({
                                         id={`${task.id}-command`}
                                         className="font-mono"
                                         value={task.command}
-                                        placeholder="python main.py"
+                                        placeholder="Enter command"
                                         onChange={(event) =>
                                             updateTask(task.id, {
                                                 command: event.target.value,
