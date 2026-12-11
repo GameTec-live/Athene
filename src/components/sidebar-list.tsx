@@ -1,12 +1,21 @@
-import { Link, type LinkProps } from "@tanstack/react-router";
+import { Link, type LinkProps, useNavigate } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import {
+    Combobox,
+    ComboboxContent,
+    ComboboxEmpty,
+    ComboboxInput,
+    ComboboxItem,
+    ComboboxList,
+} from "#/components/ui/combobox";
 import { Empty, EmptyHeader, EmptyTitle } from "#/components/ui/empty";
 import {
     Sidebar,
     SidebarContent,
     SidebarGroup,
     SidebarGroupContent,
+    SidebarGroupLabel,
     SidebarHeader,
     SidebarInput,
     useSidebar,
@@ -21,30 +30,45 @@ export type SidebarEntry = {
     link: LinkProps;
 };
 
-export function SidebarList({
-    title,
-    items,
-    selectedId,
-    closeOnSelect = false,
-    emptyMessage = "No items yet.",
-    search: searchProp,
-    onSearchChange,
-    onCreateNew,
-    onEdit,
-}: {
+type SidebarListProps = {
     title: string;
     items: SidebarEntry[];
     selectedId?: string;
+    /** Close the mobile menu after picking an item (the last level of a flow). */
     closeOnSelect?: boolean;
     emptyMessage?: string;
     search?: string;
     onSearchChange?: (search: string) => void;
     onCreateNew: () => void;
     onEdit?: (item: SidebarEntry) => void;
-}) {
+};
+
+/**
+ * A navigable list of entries with search, create and edit actions.
+ * Renders as a sidebar panel on desktop and as a searchable select inside
+ * the mobile menu, so callers only describe the data once.
+ */
+export function SidebarList(props: SidebarListProps) {
+    const { isMobile } = useSidebar();
+    return isMobile ? (
+        <SidebarSelect {...props} />
+    ) : (
+        <SidebarPanel {...props} />
+    );
+}
+
+function SidebarPanel({
+    title,
+    items,
+    selectedId,
+    emptyMessage = "No items yet.",
+    search: searchProp,
+    onSearchChange,
+    onCreateNew,
+    onEdit,
+}: SidebarListProps) {
     const [internalSearch, setInternalSearch] = useState("");
     const search = searchProp ?? internalSearch;
-    const { setOpenMobile } = useSidebar();
     const query = search.trim().toLowerCase();
     const filteredItems = items.filter((item) =>
         `${item.name} ${item.description ?? ""}`.toLowerCase().includes(query),
@@ -96,9 +120,6 @@ export function SidebarList({
                                             ? "page"
                                             : undefined
                                     }
-                                    onClick={() => {
-                                        if (closeOnSelect) setOpenMobile(false);
-                                    }}
                                     className="flex min-w-0 flex-1 items-start gap-3 p-4"
                                 >
                                     {item.icon}
@@ -142,5 +163,102 @@ export function SidebarList({
                 </SidebarGroup>
             </SidebarContent>
         </Sidebar>
+    );
+}
+
+function SidebarSelect({
+    title,
+    items,
+    selectedId,
+    closeOnSelect = false,
+    emptyMessage = "No items yet.",
+    onCreateNew,
+    onEdit,
+}: SidebarListProps) {
+    const navigate = useNavigate();
+    const { setOpenMobile } = useSidebar();
+    // `selectedId` only changes once the target route has loaded, so hold
+    // the pick until then instead of flashing back to the old selection.
+    const [pending, setPending] = useState<SidebarEntry | null>(null);
+    const selected =
+        pending ?? items.find((item) => item.id === selectedId) ?? null;
+
+    return (
+        <SidebarGroup>
+            <SidebarGroupLabel>{title}</SidebarGroupLabel>
+            <div className="flex gap-2">
+                <Combobox
+                    items={items}
+                    value={selected}
+                    itemToStringLabel={(item) => item.name}
+                    itemToStringValue={(item) => item.id}
+                    filter={(item, query) =>
+                        `${item.name} ${item.description ?? ""}`
+                            .toLowerCase()
+                            .includes(query.toLowerCase())
+                    }
+                    isItemEqualToValue={(item, value) => item.id === value.id}
+                    onValueChange={(item) => {
+                        if (!item) return;
+                        setPending(item);
+                        if (closeOnSelect) setOpenMobile(false);
+                        void navigate(item.link).finally(() =>
+                            setPending(null),
+                        );
+                    }}
+                >
+                    <ComboboxInput
+                        aria-label={title}
+                        // 16px keeps iOS Safari from zooming in on focus.
+                        className="min-w-0 flex-1 *:data-[slot=input-group-control]:max-md:text-base"
+                        placeholder={`Search ${title.toLowerCase()}…`}
+                    />
+                    <ComboboxContent>
+                        <ComboboxEmpty>
+                            {items.length ? "No results found." : emptyMessage}
+                        </ComboboxEmpty>
+                        <ComboboxList>
+                            {(item: SidebarEntry) => (
+                                <ComboboxItem
+                                    key={item.id}
+                                    value={item}
+                                    className="pr-7"
+                                >
+                                    {item.icon}
+                                    <span className="flex min-w-0 flex-col">
+                                        <span className="truncate font-medium">
+                                            {item.name}
+                                        </span>
+                                        {item.description && (
+                                            <span className="truncate text-muted-foreground">
+                                                {item.description}
+                                            </span>
+                                        )}
+                                    </span>
+                                </ComboboxItem>
+                            )}
+                        </ComboboxList>
+                    </ComboboxContent>
+                </Combobox>
+                {onEdit && selected && (
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Edit ${selected.name}`}
+                        onClick={() => onEdit(selected)}
+                    >
+                        <PencilIcon />
+                    </Button>
+                )}
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label={`Create new ${title.toLowerCase()}`}
+                    onClick={onCreateNew}
+                >
+                    <PlusIcon />
+                </Button>
+            </div>
+        </SidebarGroup>
     );
 }

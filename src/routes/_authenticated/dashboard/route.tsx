@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "#/components/app-sidebar";
 import { DashboardSidebars } from "#/components/dashboard-sidebars";
+import { MobileNavbar } from "#/components/mobile-navbar";
 import { SidebarInset, SidebarProvider } from "#/components/ui/sidebar";
 import { authClient } from "#/lib/auth-client";
 import { useDashboardNavigation } from "#/lib/dashboard-navigation";
@@ -30,7 +31,7 @@ function RouteComponent() {
         <SidebarProvider
             style={
                 {
-                    "--dashboard-panel-width": "min(300px, calc(100vw - 5rem))",
+                    "--dashboard-panel-width": "300px",
                     "--sidebar-width": `calc(var(--sidebar-width-icon) + 1px + ${sidebarCount} * var(--dashboard-panel-width))`,
                 } as CSSProperties
             }
@@ -39,6 +40,7 @@ function RouteComponent() {
                 <DashboardSidebars />
             </AppSidebar>
             <SidebarInset className="min-w-0">
+                <MobileNavbar />
                 <div className="flex-1 p-6">
                     <Outlet />
                 </div>
