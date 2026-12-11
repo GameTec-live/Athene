@@ -8,8 +8,8 @@ export const Route = createFileRoute("/api/autograding/config/$reposetoryId")({
         handlers: {
             GET: async ({ params }) => {
                 const reposetoryIdStr = params.reposetoryId;
-                const reposetoryId = parseInt(reposetoryIdStr);
-                if (isNaN(reposetoryId)) {
+                const reposetoryId = Number.parseInt(reposetoryIdStr);
+                if (Number.isNaN(reposetoryId)) {
                     return new Response(
                         JSON.stringify({
                             error: "id format error",

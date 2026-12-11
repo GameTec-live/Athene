@@ -131,5 +131,3 @@ export const forgejoActionsOidcMiddleware = createMiddleware().server(
         }
     },
 );
-
-
